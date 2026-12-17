@@ -4,9 +4,15 @@ start: value*
 
 ?value: NUMBER      -> number
       | STRING      -> string
+      | dict
+
+dict: "{" [pair ("," pair)* ","?] "}"
+
+pair: NAME "=>" value
 
 NUMBER: /0[bB][01]+/
 STRING: /'[^'\n]*'/
+NAME: /[a-zA-Z][_a-zA-Z0-9]*/
 LINE_COMMENT: /::[^\n]*/
 BLOCK_COMMENT: /\(\*(.|\n)*?\*\)/
 

@@ -2,14 +2,14 @@
 
 Грамматика лежит в файле config.lark. Lark строит дерево разбора,
 класс ToSyntax превращает его в объекты Python: число - int,
-строка - str.
+строка - str, словарь - dict.
 """
 
 import os
 import re
-from typing import List
+from typing import Dict, List, Tuple
 
-from lark import Lark, Transformer
+from lark import Lark, Token, Transformer
 from lark.exceptions import (
     UnexpectedCharacters,
     UnexpectedEOF,
@@ -29,11 +29,18 @@ WORD = re.compile(r"[0-9A-Za-z_]+")
 BAD_BINARY = re.compile(r"0[bB][0-9A-Za-z_]*")
 GOOD_BINARY = re.compile(r"0[bB][01]+")
 DECIMAL = re.compile(r"[0-9]+")
+BAD_NAME = re.compile(r"[0-9_][0-9A-Za-z_]*")
 READABLE = {
     "NUMBER": "number",
     "STRING": "string",
+    "NAME": "name",
     "$END": "end of input",
 }
+
+
+def where(token: Token) -> str:
+    """Место в тексте: строка и столбец."""
+    return f"line {token.line}, column {token.column}"
 
 
 class ToSyntax(Transformer):
@@ -50,6 +57,21 @@ class ToSyntax(Transformer):
     def string(self, children: list) -> str:
         """Строка 'текст' без кавычек."""
         return str(children[0])[1:-1]
+
+    def pair(self, children: list) -> Tuple[Token, object]:
+        """Пара имя => значение."""
+        return children[0], children[1]
+
+    def dict(self, children: list) -> Dict[str, object]:
+        """Словарь { имя => значение, ... }; имена не повторяются."""
+        result: Dict[str, object] = {}
+        for name, value in (child for child in children if child):
+            if str(name) in result:
+                raise TranslationError(
+                    f"{where(name)}: key '{name}' is repeated in dictionary"
+                )
+            result[str(name)] = value
+        return result
 
 
 def make_parser() -> Lark:
@@ -101,7 +123,7 @@ def at_end(error: UnexpectedInput) -> bool:
 
 
 def bad_word(word: str) -> str:
-    """Сообщение о неверном числе или пустая строка."""
+    """Сообщение о неверном числе или имени или пустая строка."""
     if GOOD_BINARY.fullmatch(word):
         return ""
     if BAD_BINARY.fullmatch(word):
@@ -109,6 +131,8 @@ def bad_word(word: str) -> str:
     if DECIMAL.fullmatch(word):
         return (f"decimal number '{word}' is not allowed, "
                 "numbers are binary like 0b101")
+    if BAD_NAME.fullmatch(word):
+        return f"invalid name '{word}', a name starts with a letter"
     return ""
 
 

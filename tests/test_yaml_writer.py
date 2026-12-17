@@ -18,13 +18,30 @@ class YamlTest(unittest.TestCase):
 
     def test_round_trip(self) -> None:
         """YAML читается обратно в те же данные."""
-        self.assertEqual(yaml.safe_load(text_of("0b1010")), 10)
-        self.assertEqual(yaml.safe_load(text_of("'text'")), "text")
+        source = "{ a => 0b1, s => 'text', d => { e => { } } }"
+        self.assertEqual(yaml.safe_load(text_of(source)),
+                         {"a": 1, "s": "text", "d": {"e": {}}})
+
+    def test_layout(self) -> None:
+        """Ключи в порядке записи, вложенный словарь с отступом."""
+        self.assertEqual(text_of("{ z => 0b1, a => { b => 'x' } }"),
+                         "z: 1\na:\n  b: x\n")
 
     def test_strings_stay_strings(self) -> None:
         """Строки, похожие на числа, логические значения и время."""
-        for text in ("12", "yes", "null", "21:00", "Привет"):
-            self.assertEqual(yaml.safe_load(text_of(f"'{text}'")), text)
+        source = ("{ a => '12', b => 'yes', c => 'null', d => '21:00', "
+                  "e => 'Привет' }")
+        self.assertEqual(
+            yaml.safe_load(text_of(source)),
+            {"a": "12", "b": "yes", "c": "null", "d": "21:00",
+             "e": "Привет"},
+        )
+
+    def test_special_keys_quoted(self) -> None:
+        """Ключи вроде on, yes, null остаются строками."""
+        source = "{ on => 0b1, yes => 0b10, null => 0b11 }"
+        self.assertEqual(list(yaml.safe_load(text_of(source))),
+                         ["on", "yes", "null"])
 
     def test_documents(self) -> None:
         """Несколько значений - несколько документов; пусто - пустой файл."""

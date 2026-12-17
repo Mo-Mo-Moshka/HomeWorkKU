@@ -40,15 +40,15 @@ class MainTest(unittest.TestCase):
     def test_writes_file(self) -> None:
         """YAML записывается в файл, папки создаются."""
         path = self.output_path()
-        code, out, _ = self.launch("0b1010", path)
+        code, out, _ = self.launch("{ a => 0b1010 }", path)
         self.assertEqual(code, 0)
         self.assertIn("saved:", out)
-        self.assertEqual(read(path), "10\n...\n")
+        self.assertEqual(read(path), "a: 10\n")
 
     def test_error(self) -> None:
         """Ошибка: код 1, сообщение в потоке ошибок, файла нет."""
         path = self.output_path()
-        code, _, err = self.launch("0b2", path)
+        code, _, err = self.launch("{ a => 0b2 }", path)
         self.assertEqual(code, 1)
         self.assertIn("error: syntax error at line 1", err)
         self.assertFalse(os.path.exists(path))
@@ -59,7 +59,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(decode(b"\xef\xbb\xbf0b1"), "0b1")
 
     def test_examples(self) -> None:
-        """Все примеры переводятся в YAML."""
+        """Все примеры переводятся в словарь YAML."""
         names = [name for name in os.listdir(EXAMPLES)
                  if name.endswith(".conf")]
         self.assertTrue(names)
@@ -68,7 +68,7 @@ class MainTest(unittest.TestCase):
             text = read(os.path.join(EXAMPLES, name))
             code, _, err = self.launch(text, path)
             self.assertEqual(code, 0, err)
-            self.assertTrue(list(yaml.safe_load_all(read(path))))
+            self.assertIsInstance(yaml.safe_load(read(path)), dict)
 
     def test_error_examples(self) -> None:
         """Каждый пример из examples/errors даёт ошибку."""
