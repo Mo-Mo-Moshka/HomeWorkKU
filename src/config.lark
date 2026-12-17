@@ -1,0 +1,16 @@
+// Грамматика учебного конфигурационного языка (вариант 10) для Lark.
+
+start: value*
+
+?value: NUMBER      -> number
+      | STRING      -> string
+
+NUMBER: /0[bB][01]+/
+STRING: /'[^'\n]*'/
+LINE_COMMENT: /::[^\n]*/
+BLOCK_COMMENT: /\(\*(.|\n)*?\*\)/
+
+%import common.WS
+%ignore WS
+%ignore LINE_COMMENT
+%ignore BLOCK_COMMENT
