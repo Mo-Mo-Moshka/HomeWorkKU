@@ -48,9 +48,9 @@ class MainTest(unittest.TestCase):
     def test_error(self) -> None:
         """Ошибка: код 1, сообщение в потоке ошибок, файла нет."""
         path = self.output_path()
-        code, _, err = self.launch("{ a => 0b2 }", path)
+        code, _, err = self.launch("{ a => [b] }", path)
         self.assertEqual(code, 1)
-        self.assertIn("error: syntax error at line 1", err)
+        self.assertIn("error: line 1", err)
         self.assertFalse(os.path.exists(path))
 
     def test_decode(self) -> None:

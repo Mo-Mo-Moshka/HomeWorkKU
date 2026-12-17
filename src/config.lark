@@ -1,14 +1,22 @@
 // Грамматика учебного конфигурационного языка (вариант 10) для Lark.
 
-start: value*
+start: statement*
+
+?statement: declaration
+          | value
+
+declaration: NAME "is" value ";"
 
 ?value: NUMBER      -> number
       | STRING      -> string
       | dict
+      | reference
 
 dict: "{" [pair ("," pair)* ","?] "}"
 
 pair: NAME "=>" value
+
+reference: "[" NAME "]"
 
 NUMBER: /0[bB][01]+/
 STRING: /'[^'\n]*'/

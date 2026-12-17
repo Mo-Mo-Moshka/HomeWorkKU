@@ -2,11 +2,13 @@
 
 Грамматика лежит в файле config.lark. Lark строит дерево разбора,
 класс ToSyntax превращает его в объекты Python: число - int,
-строка - str, словарь - dict.
+строка - str, словарь - dict, объявление - Declaration,
+вычисление константы [имя] - Reference.
 """
 
 import os
 import re
+from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
 from lark import Lark, Token, Transformer
@@ -38,6 +40,21 @@ READABLE = {
 }
 
 
+@dataclass
+class Declaration:
+    """Объявление константы: имя is значение;"""
+
+    name: Token
+    value: object
+
+
+@dataclass
+class Reference:
+    """Вычисление константы: [имя]."""
+
+    name: Token
+
+
 def where(token: Token) -> str:
     """Место в тексте: строка и столбец."""
     return f"line {token.line}, column {token.column}"
@@ -47,7 +64,7 @@ class ToSyntax(Transformer):
     """Превращает дерево Lark в объекты Python."""
 
     def start(self, children: list) -> List[object]:
-        """Весь текст: значения."""
+        """Весь текст: объявления и значения."""
         return list(children)
 
     def number(self, children: list) -> int:
@@ -72,6 +89,14 @@ class ToSyntax(Transformer):
                 )
             result[str(name)] = value
         return result
+
+    def reference(self, children: list) -> Reference:
+        """Вычисление константы [имя]."""
+        return Reference(children[0])
+
+    def declaration(self, children: list) -> Declaration:
+        """Объявление константы."""
+        return Declaration(children[0], children[1])
 
 
 def make_parser() -> Lark:
@@ -183,7 +208,7 @@ def syntax_error(error: UnexpectedInput, text: str) -> TranslationError:
 
 
 def parse(text: str) -> List[object]:
-    """Разбирает текст и возвращает список значений."""
+    """Разбирает текст и возвращает список объявлений и значений."""
     try:
         tree = PARSER.parse(text)
     except UnexpectedInput as error:
