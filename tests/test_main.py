@@ -62,13 +62,30 @@ class MainTest(unittest.TestCase):
         """Все примеры переводятся в словарь YAML."""
         names = [name for name in os.listdir(EXAMPLES)
                  if name.endswith(".conf")]
-        self.assertTrue(names)
+        self.assertGreaterEqual(len(names), 3)
         for name in names:
             path = self.output_path()
             text = read(os.path.join(EXAMPLES, name))
             code, _, err = self.launch(text, path)
             self.assertEqual(code, 0, err)
             self.assertIsInstance(yaml.safe_load(read(path)), dict)
+
+    def translated(self, name: str) -> dict:
+        """Результат трансляции примера из examples."""
+        path = self.output_path()
+        self.launch(read(os.path.join(EXAMPLES, name + ".conf")), path)
+        return yaml.safe_load(read(path))
+
+    def test_domain_values(self) -> None:
+        """Два примера из разных областей дают ожидаемые значения."""
+        server = self.translated("mail_server")["server"]
+        self.assertEqual((server["smtp_port"], server["smtps_port"]),
+                         (25, 465))
+        self.assertEqual(server["hostname"], "mail.example.org")
+        self.assertEqual(server["tls"]["min_version"], "1.2")
+        loans = self.translated("library")["loans"]
+        self.assertEqual(loans["student"], {"max_books": 5, "loan_days": 14})
+        self.assertEqual(loans["renewals"], 3)
 
     def test_error_examples(self) -> None:
         """Каждый пример из examples/errors даёт ошибку."""

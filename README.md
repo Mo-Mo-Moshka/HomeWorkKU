@@ -5,8 +5,8 @@
 и записывает результат в формате YAML в файл, путь к которому задан
 ключом `-o`.
 
-Текущее состояние: **этап 3** — константы: объявление `имя is значение;`
-и вычисление `[имя]`.
+Текущее состояние: **этап 4** — примеры конфигураций из двух предметных
+областей.
 
 ## 1. Общее описание
 
@@ -113,50 +113,121 @@ YAML. Обычно в файле одно значение — словарь с
 |---|---|---|
 | Установить библиотеки | `install.bat` | `./install.sh` |
 | Тесты | `test.bat` | `./test.sh` |
-| Перевести файл | `run.bat -o out.yaml < examples\basics.conf` | `./run.sh -o out.yaml < examples/basics.conf` |
+| Перевести файл | `run.bat -o out.yaml < examples\library.conf` | `./run.sh -o out.yaml < examples/library.conf` |
 | Все примеры | `examples\demo.bat` | `sh examples/demo.sh` |
 | Все ошибки | `examples\errors.bat` | `sh examples/errors.sh` |
 
 Тесты (`tests/`) покрывают каждую конструкцию языка и их вложенность,
 все сообщения об ошибках, формат YAML (результат читается обратно
-PyYAML) и пример.
+PyYAML) и все примеры.
 
 ## 4. Примеры использования
 
-`examples/basics.conf` — все конструкции языка в одном файле:
+`examples/basics.conf` — все конструкции языка в одном файле.
+
+### Почтовый сервер (`examples/mail_server.conf`)
 
 ```text
-:: Все конструкции языка в одном файле.
+:: Почтовый сервер: адреса, порты, шифрование, ограничения.
 (*
-   Числа двоичные: 0b1010 = 10, 0B11 = 3.
-   Строки в одинарных кавычках.
+   Порты в двоичной записи:
+   0b11001 = 25, 0b111010001 = 465, 0b1001001101 = 589.
 *)
-base is 0b1010;
-title is 'demo :: not a comment';
-settings is { debug => 0b0, level => 0B11, };
+domain is 'mail.example.org';
+admin is 'postmaster@example.org';
+tls is {
+    enabled => 0b1,
+    certificate => '/etc/ssl/mail.pem',
+    min_version => '1.2',
+};
 
 {
-    number => [base],
-    text => [title],
-    nested => { inner => [settings], plain => 'value' },
-    empty => { },
+    server => {
+        hostname => [domain],
+        smtp_port => 0b11001,
+        smtps_port => 0b111010001,
+        submission_port => 0b1001001101,
+        tls => [tls],
+    },
+    limits => {
+        max_message_mb => 0b11001,
+        max_recipients => 0b1100100,
+    },
+    contacts => { abuse => [admin], postmaster => [admin] },
 }
 ```
 
 ```text
-> run.bat -o output\basics.yaml < examples\basics.conf
-saved: output\basics.yaml
+> run.bat -o output\mail_server.yaml < examples\mail_server.conf
+saved: output\mail_server.yaml
 ```
 
 ```yaml
-number: 10
-text: 'demo :: not a comment'
-nested:
-  inner:
-    debug: 0
-    level: 3
-  plain: value
-empty: {}
+server:
+  hostname: mail.example.org
+  smtp_port: 25
+  smtps_port: 465
+  submission_port: 589
+  tls:
+    enabled: 1
+    certificate: /etc/ssl/mail.pem
+    min_version: '1.2'
+limits:
+  max_message_mb: 25
+  max_recipients: 100
+contacts:
+  abuse: postmaster@example.org
+  postmaster: postmaster@example.org
+```
+
+### Библиотека (`examples/library.conf`)
+
+```text
+:: Электронная библиотека: правила выдачи книг и залы.
+(* 0b1110 = 14 дней, 0b11 = 3 продления, 0b101 = 5 книг. *)
+loan_days is 0b1110;
+renewals is 0b11;
+student is { max_books => 0b101, loan_days => [loan_days] };
+teacher is { max_books => 0b10100, loan_days => 0b11110 };
+
+{
+    library => {
+        name => 'Научная библиотека',
+        open => '09:00',
+        close => '21:00',
+    },
+    loans => {
+        renewals => [renewals],
+        student => [student],
+        teacher => [teacher],
+    },
+    halls => {
+        reading => { seats => 0b1111000, quiet => 0b1 },
+        computer => { seats => 0b101000, quiet => 0b0 },
+    },
+}
+```
+
+```yaml
+library:
+  name: Научная библиотека
+  open: 09:00
+  close: '21:00'
+loans:
+  renewals: 3
+  student:
+    max_books: 5
+    loan_days: 14
+  teacher:
+    max_books: 20
+    loan_days: 30
+halls:
+  reading:
+    seats: 120
+    quiet: 1
+  computer:
+    seats: 40
+    quiet: 0
 ```
 
 ### Ошибка
